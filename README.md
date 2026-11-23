@@ -142,6 +142,45 @@ git push origin v2.21
 ./repos push origin v2.21
 ```
 
+### Tools
+
+`make help` lists the make targets.
+
+The repos in `sources/`:
+- `./repos <git arguments>`: runs git in each of them, see above.
+- `./repos_cmd '<command>'`: runs a shell command in each of them, with
+  `$repo`, `$checkout_branch` and the other fields of `conf/repos.conf`
+  set.
+- `./push-status.sh`: per repo, the commits a push to origin would add,
+  remove or rewrite.
+- `./do-push.sh`: pushes the checkout branch of each of them to origin.
+- `./ci-rebase-on-upstream.sh`: rebases the checkout branch of the
+  repos that have an upstream onto it, and pushes the result to venus-ci on
+  git.victronenergy.com.
+
+Changing recipes:
+- `./update-recipe.py`: paste an item of the todo and it updates the
+  recipe to that version (SRCREV or checksum, and the file name) and
+  commits it as `<pn>: upgrade <old> -> <new>`, with the rest of the item
+  as body.
+- `./backport.py <pn>`: takes a recipe from upstream OE into
+  meta-venus-backports, or updates it there.
+- `recipetool`, in the bitbake shell: changes a recipe, such as
+  `recipetool setvar <recipe.bb> PR <n>` to add or set the PR.
+
+Building, testing and releasing:
+- `./do-ci-build.sh <new branch>`: commits the branches checked out in
+  `sources/` into the configs on a venus branch of that name, and
+  force-pushes it to the `builder` remote for CI to build. Push the
+  branches in `sources/` first; see the
+  [howto](https://github.com/victronenergy/venus-private/wiki/howto-use-do_ci_build.sh).
+- `./swu.sh <host>`: installs the swu built here on that GX; `./swu.sh -h`
+  for the options.
+- `./venus-version.sh`: the Venus OS version of the checkout in `sources/`.
+- `./do-release.sh testing|candidate|release`: copies the feed before it
+  to that one: develop to testing, testing to candidate, candidate to
+  release. `skip-candidate` copies testing to release.
+
 ### Maintenance releases
 
 #### How to create a new maintenance branch
