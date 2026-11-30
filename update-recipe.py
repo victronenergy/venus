@@ -454,7 +454,7 @@ def commit_msg(pnline, lines):
 			continue
 
 		line = line.rstrip()
-		if not "://" in line:
+		if not "://" in line and not line.endswith(':'):
 			if not line.endswith('.'):
 				line += '.'
 
