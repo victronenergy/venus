@@ -6,6 +6,10 @@ here=$(dirname $0)
 type=""
 
 update() {
+	# bash 5.3 (Ubuntu 26.04) starts a background job (update $1 &) with SIGINT and
+	# SIGQUIT ignored, so Ctrl-C didn't stop the upload. Restore them.
+	trap - INT QUIT
+
 	host=$1
 	if [ -n "$port" ]; then
 		sshargs="-p$port"
