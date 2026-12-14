@@ -20,3 +20,11 @@ class ActiveVersionTest(unittest.TestCase):
                 result = subprocess.run(['sh', str(script)], check=True,
                                         capture_output=True, text=True)
                 self.assertEqual(result.stdout, 'v3.99\n')
+                major = subprocess.run(['sh', str(script), '-m'], check=True,
+                                       capture_output=True, text=True)
+                self.assertEqual(major.stdout, 'v3.9x\n')
+                conf.write_text('# DISTRO_VERSION = "v3.99"\n')
+                missing = subprocess.run(['sh', str(script), '-m'],
+                                         capture_output=True, text=True)
+                self.assertEqual(missing.returncode, 1)
+                self.assertEqual(missing.stdout, '')

@@ -454,7 +454,7 @@ def commit_msg(pnline, lines):
 			continue
 
 		line = line.rstrip()
-		if not "://" in line:
+		if not "://" in line and not line.endswith(':'):
 			if not line.endswith('.'):
 				line += '.'
 
@@ -517,12 +517,13 @@ def update_recipe(pn, pv):
 	if not recipe.valid():
 		print("not a recipe which directly checks out with git\n")
 		return False
+	recipe.old_pv = recipe._known_pv
 	recipe.check_tag_in_git_url()
 	if not recipe.update_by_pv(pv):
 		print("Failed to update " + pv)
 		return False
 	recipe.save()
-	return recipe._bbfile
+	return recipe
 
 parser = argparse.ArgumentParser(
 	description = "Update SRCREV / PV etc in a recipe.",
@@ -601,10 +602,11 @@ else:
 		bbfiles = []
 		for pn in pns:
 			pn = pn.lower()
-			bbfile = update_recipe(pn, pv)
-			if bbfile == False:
+			recipe = update_recipe(pn, pv)
+			if recipe == False:
 				continue
-			bbfiles.append(bbfile)
+			old_pv = recipe.old_pv
+			bbfiles.append(recipe._bbfile)
 
 		# and commit the changes (if any)
 		if git_nothing_to_commit(bbfiles):
@@ -616,6 +618,7 @@ else:
 			print("Sorry, giving up....")
 			exit(1)
 
-		msg = commit_msg(pnline, lines[1:])
+		subject = ' and '.join(pns) + ": upgrade " + (f"{old_pv} -> {pv}" if old_pv else pv)
+		msg = commit_msg(subject, lines[1:])
 		git_commit(bbfiles, msg)
 
