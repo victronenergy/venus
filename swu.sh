@@ -5,6 +5,7 @@ set -e
 here=$(dirname "$0")
 type=""
 port=""
+file=""
 
 update() {
 	# bash 5.3 (Ubuntu 26.04) starts a background job (update $1 &) with SIGINT and
@@ -17,6 +18,11 @@ update() {
 		sshargs=(-p "$port")
 	elif [ "$host" = "localhost" ]; then
 		sshargs=(-p 4000 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=quiet)
+	fi
+
+	if [ -n "$file" ]; then
+		cat "$file" | ssh "${sshargs[@]}" "root@$host" /opt/victronenergy/swupdate-scripts/check-updates.sh -swu file:///dev/stdin
+		return
 	fi
 
 	if [ -z "$type" ]; then
@@ -54,9 +60,13 @@ update() {
 }
 
 usage() {
-	echo "$0 [-p port] [-t normal|large] host1 [host2 ...]"
+	echo "$0 [-f file] [-p port] [-t normal|large] host1 [host2 ...]"
 	echo
 	echo "Upload the latests build swu file to the host(s)."
+	echo
+	echo "-f file"
+	echo "     Upload this swu file instead, as is: without checking that it is for the"
+	echo "     machine and image type of the host. swupdate still checks the hardware."
 	echo
 	echo "-p port"
 	echo "     The ssh port, for example of a reverse ssh tunnel to the GX. Without it,"
@@ -69,8 +79,15 @@ usage() {
 	echo "Note: with multiple hosts the output is a complete mess."
 }
 
-while getopts "p:t:" o; do
+while getopts "f:p:t:" o; do
 	case "$o" in
+	f)
+		file="${OPTARG}"
+		if [ ! -f "$file" ]; then
+			echo "ERROR: the file doesn't exist: $file"
+			exit 1
+		fi
+		;;
 	p)
 		port="${OPTARG}"
 		;;
