@@ -2,8 +2,9 @@
 
 set -e
 
-here=$(dirname $0)
+here=$(dirname "$0")
 type=""
+port=""
 
 update() {
 	# bash 5.3 (Ubuntu 26.04) starts a background job (update $1 &) with SIGINT and
@@ -11,14 +12,15 @@ update() {
 	trap - INT QUIT
 
 	host=$1
+	sshargs=()
 	if [ -n "$port" ]; then
-		sshargs="-p$port"
+		sshargs=(-p "$port")
 	elif [ "$host" = "localhost" ]; then
-		sshargs="-p4000 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=quiet"
+		sshargs=(-p 4000 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=quiet)
 	fi
 
 	if [ -z "$type" ]; then
-		type=$(ssh $sshargs root@$host 'if [ -f /etc/venus/image-type ]; then head -n1 /etc/venus/image-type; else echo -n normal; fi')
+		type=$(ssh "${sshargs[@]}" "root@$host" 'if [ -f /etc/venus/image-type ]; then head -n1 /etc/venus/image-type; else echo -n normal; fi')
 	fi
 
 	case "$type" in
@@ -30,11 +32,11 @@ update() {
 		;;
 	esac
 
-	swu_name=$(ssh $sshargs root@$host cat /etc/venus/swu-name)
-	machine=$(ssh $sshargs root@$host cat /etc/venus/machine)
+	swu_name=$(ssh "${sshargs[@]}" "root@$host" cat /etc/venus/swu-name)
+	machine=$(ssh "${sshargs[@]}" "root@$host" cat /etc/venus/machine)
 	swu_file="$swu_name$type_suffix-$machine.swu"
 
-	if [ ! -e $here/deploy/venus/images/$machine/$swu_file ]; then
+	if [ ! -e "$here/deploy/venus/images/$machine/$swu_file" ]; then
 		echo "ERROR: the file doesn't exist: $swu_file. Use -t [normal|large] to force image type."
 		exit 1
 	fi
@@ -48,7 +50,23 @@ update() {
 		echo -e "${RED}WARNING: not uploading the latest build!${NC}"
 	fi
 
-	cat $here/deploy/venus/images/$machine/$swu_file | ssh $sshargs root@$host /opt/victronenergy/swupdate-scripts/check-updates.sh -swu file:///dev/stdin
+	cat "$here/deploy/venus/images/$machine/$swu_file" | ssh "${sshargs[@]}" "root@$host" /opt/victronenergy/swupdate-scripts/check-updates.sh -swu file:///dev/stdin
+}
+
+usage() {
+	echo "$0 [-p port] [-t normal|large] host1 [host2 ...]"
+	echo
+	echo "Upload the latests build swu file to the host(s)."
+	echo
+	echo "-p port"
+	echo "     The ssh port, for example of a reverse ssh tunnel to the GX. Without it,"
+	echo "     localhost means port 4000."
+	echo
+	echo "-t normal| large"
+	echo "     The image type to be installed, by default the same image type will be"
+	echo "     installed on the target as already installed; the user setting is ignored."
+	echo
+	echo "Note: with multiple hosts the output is a complete mess."
 }
 
 while getopts "p:t:" o; do
@@ -69,30 +87,23 @@ while getopts "p:t:" o; do
 			exit 1
 			;;
 		esac
+		;;
+	*)
+		usage
+		exit 1
+		;;
 	esac
 done
-shift $(expr $OPTIND - 1 )
+shift $((OPTIND - 1))
 
 if [ "$#" -eq 0 ]; then
-	echo "$0 [-p port] [-t normal|large] host1 [host2 ...]"
-	echo
-	echo "Upload the latests build swu file to the host(s)."
-	echo
-	echo "-p port"
-	echo "     The ssh port, for example of a reverse ssh tunnel to the GX. Without it,"
-	echo "     localhost means port 4000."
-	echo
-	echo "-t normal| large"
-	echo "     The image type to be installed, by default the same image type will be"
-	echo "     installed on the target as already installed; the user setting is ignored."
-	echo
-	echo "Note: with multiple hosts the output is a complete mess."
+	usage
 	exit
 fi
 
 while (( "$#" ));
 do
-	update $1 &
+	update "$1" &
 	shift
 done
 
