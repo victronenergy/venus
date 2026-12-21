@@ -67,11 +67,29 @@ class RecipeVariableMatchingTest(unittest.TestCase):
         recipe.save()
         self.assertEqual(Path(recipe._bbfile).read_text(), 'SRCREV = "second"\n')
 
+    def test_indented_revision_preserves_surrounding_text_after_repeated_edits(self):
+        for indent in ('  ', '\t', ' \t '):
+            with self.subTest(indent=indent):
+                prefix = '# SRCREV = "old"\nCUSTOM_SRCREV = "old"\n\n'
+                recipe = self.recipe(prefix + indent + 'SRCREV = "old"  # pinned\n')
+                recipe.set_src_rev('first')
+                recipe.set_src_rev('second')
+                recipe.save()
+                self.assertEqual(Path(recipe._bbfile).read_text(),
+                                 prefix + indent + 'SRCREV = "second"  # pinned\n')
+
+    def test_indented_tag_regex_preserves_backslashes_and_indentation(self):
+        recipe = self.recipe('\tUPSTREAM_CHECK_GITTAGREGEX = "old"\n')
+        recipe.set_tag_regex(r'v(?P<pver>\d+)')
+        self.assertEqual(recipe._content, '\tUPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\\d+)"\n')
+
     def test_checksum_variable_matches_literal_brackets(self):
-        recipe = self.recipe('# SRC_URI[sha256sum] = "example"\nSRC_URI[sha256sum] = "old"\n')
-        recipe._sha256sum.set('new')
-        self.assertEqual(recipe._content,
-                         '# SRC_URI[sha256sum] = "example"\nSRC_URI[sha256sum] = "new"\n')
+        for indent in ('', '  '):
+            with self.subTest(indent=indent):
+                prefix = '# SRC_URI[sha256sum] = "example"\n' + indent
+                recipe = self.recipe(prefix + 'SRC_URI[sha256sum] = "old"\n')
+                recipe._sha256sum.set('new')
+                self.assertEqual(recipe._content, prefix + 'SRC_URI[sha256sum] = "new"\n')
 
     def test_inserting_regex_preserves_backslashes(self):
         recipe = self.recipe('SRC_URI = "git://example.invalid/demo"\n')

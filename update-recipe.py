@@ -169,7 +169,8 @@ class BitbakeVarDef(object):
 		return name + ' = "' + value + '"'
 
 	def set(self, value):
-		self._definition = BitbakeVarDef.var_def(self._name, value)
+		indent = self._definition.partition(self._name)[0] if self.found() else ""
+		self._definition = indent + BitbakeVarDef.var_def(self._name, value)
 		self.update()
 
 	def define_var_before(self, name, value):
