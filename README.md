@@ -162,7 +162,8 @@ Changing recipes:
 - `./update-recipe.py`: paste an item of the todo and it updates the
   recipe to that version (SRCREV or checksum, and the file name) and
   commits it as `<pn>: upgrade <old> -> <new>`, with the rest of the item
-  as body.
+  as body. `--yes < item.txt` commits one item without asking and without
+  the editor.
 - `./backport.py <pn>`: takes a recipe from upstream OE into
   meta-venus-backports, or updates it there.
 - `recipetool`, in the bitbake shell: changes a recipe, such as
