@@ -1,7 +1,7 @@
 #!/bin/sh
 
 here="$(dirname "$0")"
-version="$(sed -n -e 's/DISTRO_VERSION[ \t]*=[ \t]*"\(.*\)"/\1/p' "$here/sources/meta-victronenergy/meta-venus/conf/distro/venus.conf")"
+version="$(sed -n -e 's/^[ \t]*DISTRO_VERSION[ \t]*=[ \t]*"\([^"]*\)".*$/\1/p' "$here/sources/meta-victronenergy/meta-venus/conf/distro/venus.conf")"
 
 case "$1" in
 	-m)
